@@ -48,6 +48,11 @@ h1, h2, .contest-title, .contest-section-title {
     font-family: 'Cakra', 'Roboto Slab', Arial, sans-serif;
 }
 
+/* Кнопки и поля не наследуют font-family — задаём явно, как на сайте. */
+button, input, select, textarea {
+    font-family: 'Roboto Slab', Georgia, serif;
+}
+
 .contest-input,
 .contest-comment__input {
     font-family: inherit;
