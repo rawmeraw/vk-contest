@@ -80,17 +80,19 @@
     padding: 2px 10px;
 }
 
-/* Фото слева, текст справа: первая фотография аккуратно вписана
-   в колонку рядом с текстом записи, а не на всю ширину под ним. */
+/* Фото слева, текст справа: высота фото = высоте окна с текстом
+   (stretch), текст скроллится внутри своего окна. */
 .contest-post__body {
     display: flex;
     gap: 14px;
-    align-items: flex-start;
+    align-items: stretch;
 }
 
 .contest-post__media {
     flex: 0 0 200px;
     max-width: 200px;
+    display: flex;
+    min-height: 160px;
 }
 
 .contest-post__media[hidden] {
@@ -740,9 +742,8 @@
 .contest-post__photo {
     display: block;
     width: 100%;
-    height: auto;
-    max-height: 320px;
-    object-fit: contain;
+    height: 100%;
+    object-fit: cover;
     border-radius: 12px;
     border: 1px solid #eee;
     background: #fafafa;
@@ -791,10 +792,13 @@
         flex: none;
         max-width: 100%;
         width: 100%;
+        min-height: 0;
     }
 
     .contest-post__photo {
+        height: auto;
         max-height: 240px;
+        object-fit: contain;
     }
 
 }
@@ -857,6 +861,12 @@
     overflow: auto;
     border: 1px solid #eee;
     border-radius: 12px;
+}
+
+/* Широкая таблица — прокручивается вбок, а не сжимается. */
+.contest-participants__table {
+    width: max-content;
+    min-width: 100%;
 }
 
 .contest-participants__table thead th {

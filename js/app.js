@@ -76,7 +76,16 @@
         comment: 'Комментарий', messages: 'ЛС открыты', profile_public: 'Профиль публичный'
     };
     function winnerChipsHtml(data) {
-        var selected = (data && data.selected) || [];
+        // Источники условий: data.selected от сервера + реально
+        // отмеченные галочки (на случай расхождения — показываем все).
+        var keys = {};
+        ((data && data.selected) || []).forEach(function (k) { keys[k] = 1; });
+        var formEl = document.getElementById('contest-form');
+        if (formEl) {
+            formEl.querySelectorAll('input[name="conditions"]:checked')
+                .forEach(function (b) { keys[b.value] = 1; });
+        }
+        var selected = Object.keys(keys);
         var word = data && data.comment_word ? ' «' + data.comment_word + '»' : '';
         return selected.map(function (k) {
             var label = CONTEST_CHIP_LABELS[k] || k;
