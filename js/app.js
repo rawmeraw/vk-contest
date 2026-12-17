@@ -512,11 +512,8 @@
             });
             bodyEl.innerHTML = html;
             if (meta) {
-                var total = data.candidates_count || (data.candidates || []).length;
                 meta.textContent = 'Всего ' + ids.length + ' '
-                    + pluralRu(ids.length, 'участник', 'участника', 'участников')
-                    + ', в пуле ' + total
-                    + (ids.length > CAP ? '; показаны первые ' + CAP : '');
+                    + pluralRu(ids.length, 'участник', 'участника', 'участников');
             }
             sec.hidden = false;
             if (missingNames.length) loadParticipantNames(missingNames);
