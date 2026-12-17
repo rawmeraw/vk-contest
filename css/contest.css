@@ -798,3 +798,55 @@
     }
 
 }
+
+/* Спиннер на время загрузки участников/розыгрыша (мини-апп; на сайте
+   обычно перекрывается PillsLoader). */
+.contest-spinner {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(34, 34, 34, .35);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+}
+
+.contest-spinner__box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 28px 34px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .18);
+    color: var(--pl-ink, #222);
+    font-family: 'Roboto Slab', Georgia, serif;
+}
+
+.contest-spinner__ring {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #e14425, #f5b301, #4a90d9, #e14425);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    animation: contest-spinner-rotate .9s linear infinite;
+}
+
+.contest-spinner__text {
+    font-size: .95rem;
+}
+
+@keyframes contest-spinner-rotate {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-color-scheme: dark) {
+    .contest-spinner__box {
+        background: #242424;
+        color: #f2f2f2;
+    }
+}

@@ -39,8 +39,26 @@ body {
     font-family: 'Roboto Slab', Georgia, serif;
     font-size: 16px;
     line-height: 1.5;
-    background: #f4f4f6;
+    background: #fff;
     color: var(--pl-ink, #222);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Ссылки — как на сайте (style.css): приглушённый цвет, пунктирное
+   подчёркивание. Без этого vk-mention в тексте поста синие и рвут вид. */
+a { color: #222; text-decoration: none; }
+p a, li a, td a, dd a, div a, span a, section a, article a {
+    color: var(--pl-link, #555);
+    text-decoration: underline;
+    text-decoration-style: dashed;
+    text-decoration-color: var(--pl-link-line, rgba(0, 0, 0, .35));
+    text-underline-offset: 3px;
+}
+p a:hover, li a:hover, td a:hover, dd a:hover, div a:hover,
+span a:hover, section a:hover, article a:hover {
+    color: var(--pl-link-hover, #333);
+    text-decoration-color: var(--pl-link-line-hover, rgba(0, 0, 0, .7));
 }
 
 /* Заголовки — Cakra, как h2/.section-title на сайте. */
@@ -82,6 +100,15 @@ button, input, select, textarea {
 /* --- Тёмная тема: prefers-color-scheme и VK appearance --- */
 @media (prefers-color-scheme: dark) {
     body { background: #141414; }
+    p a, li a, td a, dd a, div a, span a, section a, article a {
+        color: #a8b8cc;
+        text-decoration-color: rgba(255, 255, 255, .3);
+    }
+    p a:hover, li a:hover, td a:hover, dd a:hover, div a:hover,
+    span a:hover, section a:hover, article a:hover {
+        color: #cfdcec;
+        text-decoration-color: rgba(255, 255, 255, .6);
+    }
     .contest-card, .contest-post, .contest-result {
         background: #1e1e1e;
         border-color: #333;
@@ -99,6 +126,17 @@ button, input, select, textarea {
 }
 
 html[data-vk-appearance="dark"] body { background: #141414; }
+html[data-vk-appearance="dark"] p a,
+html[data-vk-appearance="dark"] li a,
+html[data-vk-appearance="dark"] td a,
+html[data-vk-appearance="dark"] dd a,
+html[data-vk-appearance="dark"] div a,
+html[data-vk-appearance="dark"] span a,
+html[data-vk-appearance="dark"] section a,
+html[data-vk-appearance="dark"] article a {
+    color: #a8b8cc;
+    text-decoration-color: rgba(255, 255, 255, .3);
+}
 html[data-vk-appearance="dark"] .contest-card,
 html[data-vk-appearance="dark"] .contest-post,
 html[data-vk-appearance="dark"] .contest-result {

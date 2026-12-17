@@ -10,6 +10,55 @@
         });
     }
 
+    /* Спиннер поверх страницы на время загрузки участников/розыгрыша. */
+    function showSpinner(text) {
+        hideSpinner();
+        var el = document.createElement('div');
+        el.className = 'contest-spinner';
+        el.id = 'contest-spinner';
+        el.innerHTML = '<div class="contest-spinner__box">'
+            + '<span class="contest-spinner__ring"></span>'
+            + '<span class="contest-spinner__text"></span></div>';
+        el.querySelector('.contest-spinner__text').textContent = text || 'Загружаем…';
+        document.body.appendChild(el);
+        return el;
+    }
+    function hideSpinner() {
+        var el = document.getElementById('contest-spinner');
+        if (el) el.remove();
+    }
+    function setSpinnerText(text) {
+        var el = document.querySelector('#contest-spinner .contest-spinner__text');
+        if (el) el.textContent = text;
+    }
+
+    /* «Скрембл» имён победителей: буквы мигают случайными символами
+       и собираются в имя слева направо — читается как честный рандом. */
+    function scrambleNames(boxEl) {
+        if (window.matchMedia
+                && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var glyphs = '█▓▒░<>/\\|=+*#%@!?';
+        boxEl.querySelectorAll('.contest-winner__name').forEach(function (el, idx) {
+            var final = el.textContent;
+            setTimeout(function () {
+                var step = 0;
+                var total = 16;
+                var timer = setInterval(function () {
+                    step++;
+                    var reveal = step / total;
+                    el.textContent = final.split('').map(function (ch, pos) {
+                        if (ch === ' ' || pos / final.length < reveal - 0.15) return ch;
+                        return glyphs[(Math.random() * glyphs.length) | 0];
+                    }).join('');
+                    if (step >= total) {
+                        clearInterval(timer);
+                        el.textContent = final;
+                    }
+                }, 30);
+            }, 140 * idx);
+        });
+    }
+
     function init() {
         var winners = document.getElementById('contest-winners');
         var button = document.getElementById('contest-submit');
@@ -350,6 +399,7 @@
                 + '<span class="contest-stats__count">' + candidatesCount + '</span></div></div>';
             boxEl.innerHTML = html;
             boxEl.hidden = false;
+            scrambleNames(boxEl);
             if (winners.length) celebrate();
             boxEl.dataset.focused = '1';
             try {
@@ -379,7 +429,10 @@
                 });
                 renderResult(data, winners, candArr.length, requested);
             };
-            if (!missing.length) { finish(); return Promise.resolve(); }
+            // Рисуем сразу с заглушками-профилями: имена/фото победителей
+            // догружаются отдельным запросом и перерисовывают карточки.
+            finish();
+            if (!missing.length) return Promise.resolve();
             var body = new URLSearchParams();
             body.set('owner_id', data.owner_id);
             body.set('post_id', data.post_id);
@@ -401,10 +454,11 @@
                     }
                 })
                 .catch(function () {})
-                .then(finish);
+                .then(function () { finish(); });
         }
         function finishLoading() {
             if (window.PillsLoader) window.PillsLoader.hide();
+            hideSpinner();
             var b = document.getElementById('contest-submit');
             if (b) { b.disabled = false; b.removeAttribute('aria-busy'); }
         }
@@ -441,12 +495,13 @@
                 }
                 e.preventDefault();
                 if (window.PillsLoader) window.PillsLoader.show();
+                else showSpinner('Загружаем участников…');
                 loadParticipants()
                     .then(function (data) {
+                        if (!window.PillsLoader) setSpinnerText('Выбираем победителей…');
                         var drawn = drawLocal(data);
-                        return Promise.resolve(drawn).then(function () {
-                            runSubsCheck(data);
-                        });
+                        runSubsCheck(data);
+                        return Promise.resolve(drawn);
                     })
                     .then(function () { finishLoading(); })
                     .catch(function () {
