@@ -310,15 +310,17 @@
             var cf = commentFilter();
             var key = link + '|' + (conds.length ? conds.join(',') : 'auto')
                 + '|cw=' + encodeURIComponent(cf.word) + '|cl=' + cf.minLen;
-            // Версия кэша поднята при смене проверки ЛС: старый пул,
-            // посчитанный по групповому разрешению, в sessionStorage не годится.
-            var cacheKey = 'contest:participants:v2:' + key;
+            // Версия кэша v3: TTL 10 минут — свежие лайки/комменты
+            // подхватываются, при этом повторные заходы не ждут VK.
+            var cacheKey = 'contest:participants:v3:' + key;
             var cached = storeGet(cacheKey);
             if (cached) {
                 try {
-                    var cd = JSON.parse(cached);
-                    renderParticipants(cd);
-                    return Promise.resolve(cd);
+                    var env = JSON.parse(cached);
+                    if (env && env.d && (Date.now() - (env.t || 0)) < 600000) {
+                        renderParticipants(env.d);
+                        return Promise.resolve(env.d);
+                    }
                 } catch (e) {}
             }
             if (inflight[key]) return inflight[key];
@@ -334,7 +336,7 @@
                 .then(function (r) { return r.json(); })
                 .then(function (d) {
                     if (!d.ok) throw new Error(d.error || 'participants failed');
-                    storeSet(cacheKey, JSON.stringify(d));
+                    storeSet(cacheKey, JSON.stringify({ t: Date.now(), d: d }));
                     renderParticipants(d);
                     return d;
                 })
@@ -381,11 +383,26 @@
         }
         // id победителей последнего розыгрыша — для подсветки в таблице участников.
         var lastWinnerIds = new Set();
-        // Имена участников из /contest/names/ — кэшируются в sessionStorage.
-        var knownNames = (function () {
-            try { return JSON.parse(storeGet('contest:names:v1') || '{}'); }
-            catch (e) { return {}; }
+        // Данные участников из /contest/names/ (имя + флаги ЛС/публичности)
+        // — кэшируются в sessionStorage; старый кэш имён подмешиваем.
+        var knownUsers = (function () {
+            var m = {};
+            try {
+                var legacy = JSON.parse(storeGet('contest:names:v1') || '{}');
+                Object.keys(legacy).forEach(function (k) { m[k] = { name: legacy[k] }; });
+            } catch (e) {}
+            try {
+                var u = JSON.parse(storeGet('contest:users:v1') || '{}');
+                Object.keys(u).forEach(function (k) { m[k] = u[k]; });
+            } catch (e) {}
+            return m;
         })();
+        // Таблица участников видна только после нажатия «Определить
+        // победителей»: до этого данные грузятся в фоне молча.
+        var participantsVisible = false;
+        // Контексты последней отрисовки таблицы — для точечных
+        // обновлений ячеек при догрузке имён/флагов.
+        var lastTable = null;
         function renderResult(data, winners, candidatesCount, requested) {
             var boxEl = document.getElementById('contest-result');
             if (!boxEl) return;
@@ -445,8 +462,19 @@
         }
         /* Таблица всех участников: строка на каждого, кто совершил хоть
            одно выбранное действие; колонки — все условия розыгрыша.
-           «ЛС» и «публичный профиль» сервер проверяет только на пуле
-           кандидатов — у остальных в этих колонках «?». */
+           «ЛС» и «публичный профиль» для прошедших пул — «✓», для
+           остальных подставляются по мере догрузки /contest/names/. */
+        function tableCellState(key, id) {
+            var t = lastTable;
+            if (!t) return 'unknown';
+            if (key === 'like' || key === 'repost' || key === 'comment' || key === 'pin') {
+                return (t.setMap[key] && t.setMap[key][id]) ? 'yes' : 'no';
+            }
+            if (t.candSet[id]) return 'yes';
+            var rec = knownUsers[String(id)];
+            var v = rec ? (key === 'messages' ? rec.dm : rec.pub) : null;
+            return v == null ? 'unknown' : (v ? 'yes' : 'no');
+        }
         function renderParticipants(data) {
             var sec = document.getElementById('contest-participants');
             var bodyEl = document.getElementById('contest-participants-body');
@@ -472,6 +500,7 @@
             });
             var candSet = {};
             (data.candidates || []).forEach(function (id) { candSet[id] = 1; });
+            lastTable = { setMap: setMap, candSet: candSet };
             var union = {};
             var ids = [];
             cols.forEach(function (c) {
@@ -489,23 +518,26 @@
             }
             var winners = lastWinnerIds || new Set();
             var hasWinners = typeof winners.has === 'function';
-            var missingNames = [];
+            var needDm = cols.some(function (c) { return c.key === 'messages'; });
+            var needPub = cols.some(function (c) { return c.key === 'profile_public'; });
+            var missingInfo = [];
             var html = '';
             shown.forEach(function (id) {
                 var isW = hasWinners && winners.has(id);
-                var nm = knownNames[id];
-                if (!nm) missingNames.push(id);
+                var rec = knownUsers[String(id)];
+                var needName = !rec || !rec.name;
+                var needCheck = (needDm && rec && rec.dm == null && !candSet[id])
+                    || (needPub && rec && rec.pub == null && !candSet[id]);
+                if (needName || (!rec && (needDm || needPub)) || needCheck) {
+                    missingInfo.push(id);
+                }
                 html += '<tr' + (isW ? ' class="contest-participants__row--winner"' : '') + '>'
                     + '<td class="contest-participants__id" data-uid="' + id + '">'
-                    + (isW ? '★ ' : '') + esc(nm || ('id' + id)) + '</td>';
+                    + (isW ? '★ ' : '') + esc((rec && rec.name) || ('id' + id)) + '</td>';
                 cols.forEach(function (c) {
-                    var st;
-                    if (isAction(c.key)) {
-                        st = setMap[c.key][id] ? 'yes' : 'no';
-                    } else {
-                        st = candSet[id] ? 'yes' : 'unknown';
-                    }
-                    html += '<td class="contest-participants__cell contest-participants__cell--' + st + '">'
+                    var st = tableCellState(c.key, id);
+                    html += '<td class="contest-participants__cell contest-participants__cell--' + st + '"'
+                        + ' data-uid="' + id + '" data-cond="' + c.key + '">'
                         + (st === 'yes' ? '✓' : (st === 'no' ? '—' : '?')) + '</td>';
                 });
                 html += '</tr>';
@@ -515,12 +547,13 @@
                 meta.textContent = 'Всего ' + ids.length + ' '
                     + pluralRu(ids.length, 'участник', 'участника', 'участников');
             }
-            sec.hidden = false;
-            if (missingNames.length) loadParticipantNames(missingNames);
+            sec.hidden = !participantsVisible;
+            if (missingInfo.length) loadUserInfo(missingInfo);
         }
-        /* Имена участников догружаются отдельным эндпоинтом чанками —
-           таблица сначала показывает id, потом имена подменяются. */
-        function loadParticipantNames(ids) {
+        /* Имена и флаги участников догружаются отдельным эндпоинтом
+           чанками — таблица сначала показывает id и «?», потом
+           значения подменяются по мере ответов. */
+        function loadUserInfo(ids) {
             var url = form.dataset.namesUrl || '/contest/names/';
             var chunks = [];
             for (var i = 0; i < ids.length; i += 900) chunks.push(ids.slice(i, i + 900));
@@ -535,15 +568,15 @@
                     headers: { 'X-Requested-With': 'fetch' }, body: body
                 }).then(function (r) { return r.json(); })
                     .then(function (d) {
-                        if (d && d.ok && d.names) {
+                        if (d && d.ok && d.users) {
                             var touched = false;
-                            Object.keys(d.names).forEach(function (k) {
-                                knownNames[k] = d.names[k];
+                            Object.keys(d.users).forEach(function (k) {
+                                knownUsers[k] = d.users[k];
                                 touched = true;
                             });
                             if (touched) {
-                                try { storeSet('contest:names:v1', JSON.stringify(knownNames)); } catch (e) {}
-                                applyParticipantNames(d.names);
+                                try { storeSet('contest:users:v1', JSON.stringify(knownUsers)); } catch (e) {}
+                                applyUserInfo(d.users);
                             }
                         }
                     })
@@ -553,15 +586,22 @@
             worker();
             worker();
         }
-        function applyParticipantNames(names) {
+        function applyUserInfo(users) {
             var sec = document.getElementById('contest-participants');
             if (!sec) return;
-            sec.querySelectorAll('.contest-participants__id[data-uid]').forEach(function (el) {
-                var uid = el.getAttribute('data-uid');
-                if (names[uid]) {
-                    var star = (lastWinnerIds && lastWinnerIds.has(Number(uid))) ? '★ ' : '';
-                    el.textContent = star + names[uid];
+            sec.querySelectorAll('td[data-uid]').forEach(function (el) {
+                var uid = Number(el.getAttribute('data-uid'));
+                var rec = users[String(uid)];
+                if (!rec) return;
+                var cond = el.getAttribute('data-cond');
+                if (!cond) {
+                    var star = (lastWinnerIds && lastWinnerIds.has(uid)) ? '★ ' : '';
+                    el.textContent = star + (rec.name || ('id' + uid));
+                    return;
                 }
+                var st = tableCellState(cond, uid);
+                el.setAttribute('class', 'contest-participants__cell contest-participants__cell--' + st);
+                el.textContent = st === 'yes' ? '✓' : (st === 'no' ? '—' : '?');
             });
         }
         // Фейерверк откладываем до finishLoading: запускаем только когда
@@ -664,6 +704,7 @@
                     return;
                 }
                 e.preventDefault();
+                participantsVisible = true;
                 if (window.PillsLoader) window.PillsLoader.show();
                 else showSpinner('Загружаем участников…');
                 loadParticipants()
