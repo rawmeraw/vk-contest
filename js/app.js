@@ -59,6 +59,16 @@
         });
     }
 
+    /* Русское склонение: pluralRu(5,'участник','участника','участников'). */
+    function pluralRu(n, one, few, many) {
+        var m = Math.abs(n) % 100;
+        var d = m % 10;
+        if (m > 10 && m < 20) return many;
+        if (d > 1 && d < 5) return few;
+        if (d === 1) return one;
+        return many;
+    }
+
     /* Чипы условий на карточке победителя: только выбранные в розыгрыше,
        все зелёные — победитель по построению выполнил все условия. */
     var CONTEST_CHIP_LABELS = {
@@ -371,6 +381,11 @@
         }
         // id победителей последнего розыгрыша — для подсветки в таблице участников.
         var lastWinnerIds = new Set();
+        // Имена участников из /contest/names/ — кэшируются в sessionStorage.
+        var knownNames = (function () {
+            try { return JSON.parse(storeGet('contest:names:v1') || '{}'); }
+            catch (e) { return {}; }
+        })();
         function renderResult(data, winners, candidatesCount, requested) {
             var boxEl = document.getElementById('contest-result');
             if (!boxEl) return;
@@ -470,16 +485,19 @@
             var shown = ids.slice(0, CAP);
             if (headRow) {
                 headRow.innerHTML = '<th>Участник</th>'
-                    + cols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('')
-                    + '<th>В пуле</th>';
+                    + cols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('');
             }
             var winners = lastWinnerIds || new Set();
             var hasWinners = typeof winners.has === 'function';
+            var missingNames = [];
             var html = '';
             shown.forEach(function (id) {
                 var isW = hasWinners && winners.has(id);
+                var nm = knownNames[id];
+                if (!nm) missingNames.push(id);
                 html += '<tr' + (isW ? ' class="contest-participants__row--winner"' : '') + '>'
-                    + '<td class="contest-participants__id">' + (isW ? '★ ' : '') + 'id' + id + '</td>';
+                    + '<td class="contest-participants__id" data-uid="' + id + '">'
+                    + (isW ? '★ ' : '') + esc(nm || ('id' + id)) + '</td>';
                 cols.forEach(function (c) {
                     var st;
                     if (isAction(c.key)) {
@@ -490,16 +508,64 @@
                     html += '<td class="contest-participants__cell contest-participants__cell--' + st + '">'
                         + (st === 'yes' ? '✓' : (st === 'no' ? '—' : '?')) + '</td>';
                 });
-                html += '<td class="contest-participants__cell contest-participants__cell--'
-                    + (candSet[id] ? 'yes' : 'no') + '">' + (candSet[id] ? '✓' : '—') + '</td></tr>';
+                html += '</tr>';
             });
             bodyEl.innerHTML = html;
             if (meta) {
                 var total = data.candidates_count || (data.candidates || []).length;
-                meta.textContent = ids.length + ' участников, в итоговом пуле ' + total
+                meta.textContent = 'Всего ' + ids.length + ' '
+                    + pluralRu(ids.length, 'участник', 'участника', 'участников')
+                    + ', в пуле ' + total
                     + (ids.length > CAP ? '; показаны первые ' + CAP : '');
             }
             sec.hidden = false;
+            if (missingNames.length) loadParticipantNames(missingNames);
+        }
+        /* Имена участников догружаются отдельным эндпоинтом чанками —
+           таблица сначала показывает id, потом имена подменяются. */
+        function loadParticipantNames(ids) {
+            var url = form.dataset.namesUrl || '/contest/names/';
+            var chunks = [];
+            for (var i = 0; i < ids.length; i += 900) chunks.push(ids.slice(i, i + 900));
+            var idx = 0;
+            function worker() {
+                if (idx >= chunks.length) return;
+                var chunk = chunks[idx++];
+                var body = new URLSearchParams();
+                chunk.forEach(function (id) { body.append('ids', id); });
+                fetch(url, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'fetch' }, body: body
+                }).then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        if (d && d.ok && d.names) {
+                            var touched = false;
+                            Object.keys(d.names).forEach(function (k) {
+                                knownNames[k] = d.names[k];
+                                touched = true;
+                            });
+                            if (touched) {
+                                try { storeSet('contest:names:v1', JSON.stringify(knownNames)); } catch (e) {}
+                                applyParticipantNames(d.names);
+                            }
+                        }
+                    })
+                    .catch(function () {})
+                    .then(worker);
+            }
+            worker();
+            worker();
+        }
+        function applyParticipantNames(names) {
+            var sec = document.getElementById('contest-participants');
+            if (!sec) return;
+            sec.querySelectorAll('.contest-participants__id[data-uid]').forEach(function (el) {
+                var uid = el.getAttribute('data-uid');
+                if (names[uid]) {
+                    var star = (lastWinnerIds && lastWinnerIds.has(Number(uid))) ? '★ ' : '';
+                    el.textContent = star + names[uid];
+                }
+            });
         }
         // Фейерверк откладываем до finishLoading: запускаем только когда
         // спиннер уже снят и победители показаны с финальными данными.
