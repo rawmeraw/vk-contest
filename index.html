@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Розыгрыши VK — выбрать победителей</title>
+<meta name="description" content="Бесплатный мини-апп: вставьте ссылку на запись розыгрыша ВКонтакте — проверим лайки, репосты, комментарии, подписки и выберем победителей.">
+<meta name="theme-color" content="#e14425">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎉%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/design-tokens.css">
+<link rel="stylesheet" href="css/contest.css">
+<link rel="stylesheet" href="css/mini.css">
+</head>
+<body>
+<main class="contest-page">
+  <div class="contest-head">
+    <h1 class="contest-title">Розыгрыши VK</h1>
+    <p class="contest-subtitle">Вставьте ссылку на запись — проверим условия и выберем победителей</p>
+  </div>
+
+  <p class="contest-hint contest-live-error" id="contest-live-error" role="alert" hidden></p>
+
+  <section class="contest-post contest-live-preview" id="contest-live-preview" hidden>
+    <div class="contest-post__head">
+      <div>
+        <a class="contest-post__author" id="contest-live-author" href="#" target="_blank" rel="noopener noreferrer"></a>
+        <span class="contest-post__date" id="contest-live-date"></span>
+      </div>
+      <div class="contest-post__stats">
+        <span class="contest-stat">♥ <span id="contest-live-likes"></span></span>
+        <span class="contest-stat">↻ <span id="contest-live-reposts"></span></span>
+        <span class="contest-stat">💬 <span id="contest-live-comments"></span></span>
+      </div>
+    </div>
+    <div class="contest-post__body">
+      <a class="contest-post__media" id="contest-live-photo-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+        <img class="contest-post__photo" id="contest-live-photo" src="" alt="Фотография из записи розыгрыша"
+             referrerpolicy="no-referrer" onerror="this.style.display='none';this.parentElement.hidden=true">
+      </a>
+      <div class="contest-post__text" id="contest-live-text"></div>
+    </div>
+    <div class="contest-post__footer">
+      <a id="contest-live-open" href="#" target="_blank" rel="noopener noreferrer">Открыть запись ВКонтакте ↗</a>
+    </div>
+  </section>
+
+  <section class="contest-card">
+    <form id="contest-form" class="contest-form"
+          data-preview-url="https://permlive.ru/contest/preview/"
+          data-participants-url="https://permlive.ru/contest/participants/"
+          data-winner-info-url="https://permlive.ru/contest/winner-info/"
+          data-subs-url="https://permlive.ru/contest/subscriptions/">
+
+      <label class="contest-label" for="contest-link">Ссылка на запись розыгрыша</label>
+      <input id="contest-link" class="contest-input" type="text" name="link"
+             placeholder="https://vk.com/wall-222461642_12345"
+             autocomplete="off" required>
+
+      <div class="contest-options">
+        <div class="contest-field contest-field--winners">
+          <label class="contest-label" for="contest-winners">Сколько победителей</label>
+          <input id="contest-winners" class="contest-input" type="number" name="winners"
+                 min="1" max="100" value="1" required>
+        </div>
+
+        <div class="contest-conditions" role="group" aria-label="Условия участия">
+          <div class="contest-condition-wrap">
+            <label class="contest-condition">
+              <input type="checkbox" name="conditions" value="like">
+              <span class="contest-condition__body">
+                <span class="contest-condition__title">Лайк</span>
+                <span class="contest-condition__desc">Лайк на записи розыгрыша</span>
+              </span>
+            </label>
+          </div>
+          <div class="contest-condition-wrap">
+            <label class="contest-condition">
+              <input type="checkbox" name="conditions" value="repost">
+              <span class="contest-condition__body">
+                <span class="contest-condition__title">Репост на свою страницу</span>
+                <span class="contest-condition__desc">Репост записи на свою страницу</span>
+              </span>
+            </label>
+            <div class="contest-condition__sub" id="contest-pin-option" hidden>
+              <label class="contest-pin__label" for="contest-pin">
+                <input type="checkbox" id="contest-pin" name="conditions" value="pin">
+                <span>Репост должен быть закреплён</span>
+              </label>
+              <span class="contest-condition__desc">Подходит только репост, закреплённый на своей странице</span>
+            </div>
+          </div>
+          <div class="contest-condition-wrap">
+            <label class="contest-condition">
+              <input type="checkbox" name="conditions" value="comment">
+              <span class="contest-condition__body">
+                <span class="contest-condition__title">Комментарий</span>
+                <span class="contest-condition__desc">Комментарий к записи розыгрыша</span>
+              </span>
+            </label>
+            <div class="contest-condition__sub contest-comment-options" id="contest-comment-options" hidden>
+              <label class="contest-comment__field">
+                <span>Слово в комментарии</span>
+                <input class="contest-input contest-comment__input" type="text" id="contest-comment-word" name="comment_word" placeholder="необязательно" maxlength="80" autocomplete="off">
+              </label>
+              <label class="contest-comment__field">
+                <span>Мин. длина, символов</span>
+                <input class="contest-input contest-comment__input contest-comment__input--num" type="number" id="contest-comment-minlen" name="comment_min_len" min="0" max="2000" inputmode="numeric">
+              </label>
+            </div>
+          </div>
+          <div class="contest-condition-wrap">
+            <label class="contest-condition">
+              <input type="checkbox" name="conditions" value="messages">
+              <span class="contest-condition__body">
+                <span class="contest-condition__title">Личные сообщения открыты</span>
+                <span class="contest-condition__desc">Личные сообщения должны быть открыты для всех — любой может написать в личку</span>
+              </span>
+            </label>
+          </div>
+          <div class="contest-condition-wrap">
+            <label class="contest-condition">
+              <input type="checkbox" name="conditions" value="profile_public">
+              <span class="contest-condition__body">
+                <span class="contest-condition__title">Профиль публичный</span>
+                <span class="contest-condition__desc">Профиль участника должен быть открытым — не скрытым настройками приватности</span>
+              </span>
+            </label>
+          </div>
+          <div class="contest-condition-wrap">
+            <label class="contest-condition">
+              <input type="checkbox" id="contest-prizes-enable">
+              <span class="contest-condition__body">
+                <span class="contest-condition__title">Указать призы победителям</span>
+                <span class="contest-condition__desc" id="contest-prizes-desc">Необязательно — если призы разные</span>
+              </span>
+            </label>
+            <div class="contest-condition__sub" id="contest-prizes-body" hidden>
+              <div id="contest-prizes-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="contest-subs-edit">
+        <label class="contest-condition contest-subs__check">
+          <input type="checkbox" id="contest-subs-enable">
+          <span class="contest-condition__body">
+            <span class="contest-condition__title">Проверять подписку на паблики или события</span>
+            <span class="contest-condition__desc">Должен ли участник быть подписан на паблик или состоять во встрече</span>
+          </span>
+        </label>
+        <div id="contest-subs-body" hidden>
+          <div id="contest-subs-groups"></div>
+          <button type="button" id="contest-subs-add" class="contest-btn contest-btn--ghost">+ Добавить паблик</button>
+        </div>
+      </div>
+
+      <button id="contest-submit" type="submit" class="contest-btn contest-btn--wide">Определить победителя</button>
+    </form>
+  </section>
+
+  <section class="contest-result" id="contest-result" tabindex="-1" hidden></section>
+
+  <section class="contest-subs" id="contest-subs" hidden>
+    <h2 class="contest-section-title">Подписка на паблики</h2>
+    <div id="contest-subs-out" class="contest-subs__out"></div>
+  </section>
+</main>
+
+<footer class="mini-footer">
+  <span>Мини-апп для розыгрышей ВКонтакте</span>
+  <a href="https://permlive.ru/contest/" target="_blank" rel="noopener noreferrer">Полная версия на permlive.ru ↗</a>
+  <span class="mini-footer__made">сделано в <a href="https://permlive.ru/" target="_blank" rel="noopener noreferrer">permlive.ru</a></span>
+</footer>
+
+<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+<script src="js/vk-bridge.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
