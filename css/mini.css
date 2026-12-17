@@ -97,35 +97,26 @@ button, input, select, textarea {
 
 .mini-footer a:hover { color: var(--pl-accent, #e14425); }
 
-/* --- Тёмная тема: prefers-color-scheme и VK appearance --- */
-@media (prefers-color-scheme: dark) {
-    body { background: #141414; }
-    p a, li a, td a, dd a, div a, span a, section a, article a {
-        color: #a8b8cc;
-        text-decoration-color: rgba(255, 255, 255, .3);
-    }
-    p a:hover, li a:hover, td a:hover, dd a:hover, div a:hover,
-    span a:hover, section a:hover, article a:hover {
-        color: #cfdcec;
-        text-decoration-color: rgba(255, 255, 255, .6);
-    }
-    .contest-card, .contest-post, .contest-result {
-        background: #1e1e1e;
-        border-color: #333;
-        box-shadow: none;
-    }
-    .contest-input, .contest-comment__input {
-        background: #2a2a2a;
-        border-color: #444;
-        color: #eee;
-    }
-    .contest-condition__sub {
-        background: #262626;
-    }
-    .contest-live-preview img { background: #2a2a2a; }
+/* --- Тёмная тема ---
+   Селектор один: html[data-vk-appearance="dark"]. Атрибут выставляет
+   vk-bridge.js — и из VK (VKWebAppGetConfig/UpdateConfig), и из
+   prefers-color-scheme вне VK. Дублировать @media не нужно. */
+html[data-vk-appearance="dark"] {
+    color-scheme: dark;
+    /* Текстовые токены сайта — в тёмной теме светлеют, и все правила
+       contest.css на var(--pl-ink/--pl-muted/--pl-link…) подхватываются
+       автоматически. Фоны через эти токены не заданы — проверено. */
+    --pl-ink: #eee;
+    --pl-ink-soft: #ccc;
+    --pl-muted: #999;
+    --pl-link: #a8b8cc;
+    --pl-link-hover: #d5e0ee;
+    --pl-link-line: rgba(255, 255, 255, .3);
+    --pl-link-line-hover: rgba(255, 255, 255, .6);
 }
 
 html[data-vk-appearance="dark"] body { background: #141414; }
+
 html[data-vk-appearance="dark"] p a,
 html[data-vk-appearance="dark"] li a,
 html[data-vk-appearance="dark"] td a,
@@ -137,12 +128,98 @@ html[data-vk-appearance="dark"] article a {
     color: #a8b8cc;
     text-decoration-color: rgba(255, 255, 255, .3);
 }
+html[data-vk-appearance="dark"] p a:hover,
+html[data-vk-appearance="dark"] li a:hover,
+html[data-vk-appearance="dark"] td a:hover,
+html[data-vk-appearance="dark"] dd a:hover,
+html[data-vk-appearance="dark"] div a:hover,
+html[data-vk-appearance="dark"] span a:hover,
+html[data-vk-appearance="dark"] section a:hover,
+html[data-vk-appearance="dark"] article a:hover {
+    color: #d5e0ee;
+    text-decoration-color: rgba(255, 255, 255, .6);
+}
+
+/* Карточки и панели contest.css имеют хардкод-светлые фоны —
+   перебиваем их все, иначе тёмный текст на тёмном фоне нечитаем. */
 html[data-vk-appearance="dark"] .contest-card,
 html[data-vk-appearance="dark"] .contest-post,
 html[data-vk-appearance="dark"] .contest-result {
     background: #1e1e1e;
-    border-color: #333;
+    border-color: #3a3a3a;
     box-shadow: none;
+}
+html[data-vk-appearance="dark"] .contest-stat { background: #2a2a2a; }
+html[data-vk-appearance="dark"] .contest-post__text {
+    background: #262626;
+    border-color: #3a3a3a;
+}
+html[data-vk-appearance="dark"] .contest-hint code { background: #2a2a2a; }
+html[data-vk-appearance="dark"] .contest-conditions-table th,
+html[data-vk-appearance="dark"] .contest-conditions-table td {
+    border-bottom-color: #333;
+}
+html[data-vk-appearance="dark"] .contest-condition { border-color: #3a3a3a; }
+html[data-vk-appearance="dark"] .contest-condition:hover {
+    border-color: #555;
+    background: #2a2a2a;
+}
+html[data-vk-appearance="dark"] .contest-winner {
+    background: #262626;
+    border-color: #3a3a3a;
+}
+html[data-vk-appearance="dark"] .contest-winner__avatar { background: #333; }
+html[data-vk-appearance="dark"] .contest-subs {
+    background: #1e1e1e;
+    border-color: #3a3a3a;
+}
+html[data-vk-appearance="dark"] .contest-subs__remove {
+    background: #2a2a2a;
+    border-color: #3a3a3a;
+}
+html[data-vk-appearance="dark"] .contest-btn--ghost {
+    background: #2a2a2a;
+    border-color: #3a3a3a;
+}
+html[data-vk-appearance="dark"] .contest-subs-table th,
+html[data-vk-appearance="dark"] .contest-subs-table td {
+    border-bottom-color: #333;
+}
+html[data-vk-appearance="dark"] .contest-subs-table th a {
+    border-bottom-color: rgba(255, 255, 255, .3);
+}
+html[data-vk-appearance="dark"] .contest-subs__cell--no,
+html[data-vk-appearance="dark"] .contest-participants__cell--no { color: #777; }
+html[data-vk-appearance="dark"] .contest-stats__item { background: #262626; }
+html[data-vk-appearance="dark"] .contest-post__photo {
+    background: #262626;
+    border-color: #3a3a3a;
+}
+html[data-vk-appearance="dark"] .contest-live-preview img { background: #2a2a2a; }
+html[data-vk-appearance="dark"] .contest-condition__sub { background: #262626; }
+
+/* Семантические цвета contest.css тёмные по своей природе — на тёмном
+   фоне их высветляем, пастельные чипы/медали остаются как есть. */
+html[data-vk-appearance="dark"] .contest-error {
+    background: rgba(225, 68, 37, .12);
+    border-color: rgba(225, 68, 37, .4);
+    color: #ff9d8a;
+}
+html[data-vk-appearance="dark"] .contest-live-error { color: #ff9d8a; }
+html[data-vk-appearance="dark"] .contest-stats__item--total {
+    background: rgba(225, 68, 37, .15);
+}
+html[data-vk-appearance="dark"] .contest-subs__cell--yes,
+html[data-vk-appearance="dark"] .contest-participants__cell--yes { color: #4cc38a; }
+html[data-vk-appearance="dark"] .contest-subs__cell--err,
+html[data-vk-appearance="dark"] .contest-subs__err,
+html[data-vk-appearance="dark"] .contest-participants__cell--unknown { color: #d9a441; }
+
+/* Спиннер-резерв и таблица участников. */
+html[data-vk-appearance="dark"] .contest-spinner { background: rgba(0, 0, 0, .6); }
+html[data-vk-appearance="dark"] .contest-spinner__box {
+    background: #1e1e1e;
+    color: #eee;
 }
 html[data-vk-appearance="dark"] .contest-input,
 html[data-vk-appearance="dark"] .contest-comment__input {
@@ -150,7 +227,11 @@ html[data-vk-appearance="dark"] .contest-comment__input {
     border-color: #444;
     color: #eee;
 }
-html[data-vk-appearance="dark"] .contest-condition__sub { background: #262626; }
+html[data-vk-appearance="dark"] .contest-participants__scroll { border-color: #3a3a3a; }
+html[data-vk-appearance="dark"] .contest-participants__table thead th { background: #1e1e1e; }
+html[data-vk-appearance="dark"] .contest-participants__row--winner td {
+    background: rgba(225, 68, 37, .15);
+}
 
 /* --- Мобильные мелочи --- */
 @media (max-width: 560px) {
@@ -160,13 +241,3 @@ html[data-vk-appearance="dark"] .contest-condition__sub { background: #262626; }
     .contest-subs-table { font-size: 0.82rem; }
     .mini-footer { padding: 8px 12px 32px; }
 }
-
-/* Таблица участников — тёмная тема. */
-@media (prefers-color-scheme: dark) {
-    .contest-participants__scroll { border-color: #333; }
-    .contest-participants__table thead th { background: #1e1e1e; }
-    .contest-participants__row--winner td { background: rgba(225, 68, 37, .1); }
-}
-html[data-vk-appearance="dark"] .contest-participants__scroll { border-color: #333; }
-html[data-vk-appearance="dark"] .contest-participants__table thead th { background: #1e1e1e; }
-html[data-vk-appearance="dark"] .contest-participants__row--winner td { background: rgba(225, 68, 37, .1); }
