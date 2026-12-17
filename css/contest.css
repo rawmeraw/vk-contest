@@ -850,3 +850,36 @@
         color: #f2f2f2;
     }
 }
+
+/* Таблица всех участников: скролл с липкой шапкой, победители подсвечены. */
+.contest-participants__scroll {
+    max-height: 440px;
+    overflow: auto;
+    border: 1px solid #eee;
+    border-radius: 12px;
+}
+
+.contest-participants__table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #fff;
+    white-space: nowrap;
+}
+
+.contest-participants__id {
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.contest-participants__cell {
+    text-align: center;
+}
+
+.contest-participants__cell--yes { color: #1b7f3b; font-weight: 700; }
+.contest-participants__cell--no { color: #999; }
+.contest-participants__cell--unknown { color: #b8860b; }
+
+.contest-participants__row--winner td {
+    background: #fff6f2;
+}

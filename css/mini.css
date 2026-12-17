@@ -160,3 +160,13 @@ html[data-vk-appearance="dark"] .contest-condition__sub { background: #262626; }
     .contest-subs-table { font-size: 0.82rem; }
     .mini-footer { padding: 8px 12px 32px; }
 }
+
+/* Таблица участников — тёмная тема. */
+@media (prefers-color-scheme: dark) {
+    .contest-participants__scroll { border-color: #333; }
+    .contest-participants__table thead th { background: #1e1e1e; }
+    .contest-participants__row--winner td { background: rgba(225, 68, 37, .1); }
+}
+html[data-vk-appearance="dark"] .contest-participants__scroll { border-color: #333; }
+html[data-vk-appearance="dark"] .contest-participants__table thead th { background: #1e1e1e; }
+html[data-vk-appearance="dark"] .contest-participants__row--winner td { background: rgba(225, 68, 37, .1); }

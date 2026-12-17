@@ -59,6 +59,22 @@
         });
     }
 
+    /* Чипы условий на карточке победителя: только выбранные в розыгрыше,
+       все зелёные — победитель по построению выполнил все условия. */
+    var CONTEST_CHIP_LABELS = {
+        like: 'Лайк', repost: 'Репост на свою страницу', pin: 'Закреплённый репост',
+        comment: 'Комментарий', messages: 'ЛС открыты', profile_public: 'Профиль публичный'
+    };
+    function winnerChipsHtml(data) {
+        var selected = (data && data.selected) || [];
+        var word = data && data.comment_word ? ' «' + data.comment_word + '»' : '';
+        return selected.map(function (k) {
+            var label = CONTEST_CHIP_LABELS[k] || k;
+            if (k === 'comment' && word) label += word;
+            return '<span class="contest-winner__check contest-winner__check--yes">✓ ' + esc(label) + '</span>';
+        }).join('');
+    }
+
     function init() {
         var winners = document.getElementById('contest-winners');
         var button = document.getElementById('contest-submit');
@@ -289,7 +305,11 @@
             var cacheKey = 'contest:participants:v2:' + key;
             var cached = storeGet(cacheKey);
             if (cached) {
-                try { return Promise.resolve(JSON.parse(cached)); } catch (e) {}
+                try {
+                    var cd = JSON.parse(cached);
+                    renderParticipants(cd);
+                    return Promise.resolve(cd);
+                } catch (e) {}
             }
             if (inflight[key]) return inflight[key];
             var body = new URLSearchParams();
@@ -305,6 +325,7 @@
                 .then(function (d) {
                     if (!d.ok) throw new Error(d.error || 'participants failed');
                     storeSet(cacheKey, JSON.stringify(d));
+                    renderParticipants(d);
                     return d;
                 })
                 .finally(function () { delete inflight[key]; });
@@ -348,6 +369,8 @@
                 repost_label: inRepost === null ? 'Репост не проверен' : (inRepost ? 'Репост на странице' : 'Репоста нет')
             };
         }
+        // id победителей последнего розыгрыша — для подсветки в таблице участников.
+        var lastWinnerIds = new Set();
         function renderResult(data, winners, candidatesCount, requested) {
             var boxEl = document.getElementById('contest-result');
             if (!boxEl) return;
@@ -378,10 +401,7 @@
                     html += '<span class="contest-winner__body">'
                         + '<span class="contest-winner__name">' + esc(w.name || ('id' + w.id)) + '</span>'
                         + '<span class="contest-winner__id">id' + w.id + '</span>'
-                        + '<span class="contest-winner__checks">'
-                        + '<span class="contest-winner__check contest-winner__check--' + esc(w.dm_status || 'unknown') + '">' + esc(w.dm_label || 'ЛС не проверены') + '</span>'
-                        + '<span class="contest-winner__check contest-winner__check--' + esc(w.repost_status || 'unknown') + '">' + esc(w.repost_label || 'Репост не проверен') + '</span>'
-                        + '</span>'
+                        + '<span class="contest-winner__checks">' + winnerChipsHtml(data) + '</span>'
                         + (w.prize ? '<span class="contest-winner__prize">' + esc(w.prize) + '</span>' : '')
                         + '</span></a>';
                 });
@@ -400,11 +420,86 @@
             boxEl.innerHTML = html;
             boxEl.hidden = false;
             scrambleNames(boxEl);
+            lastWinnerIds = new Set(winners.map(function (w) { return w.id; }));
+            renderParticipants(data);
             boxEl.dataset.focused = '1';
             try {
                 boxEl.focus({ preventScroll: true });
                 boxEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
             } catch (e) { boxEl.scrollIntoView(); }
+        }
+        /* Таблица всех участников: строка на каждого, кто совершил хоть
+           одно выбранное действие; колонки — все условия розыгрыша.
+           «ЛС» и «публичный профиль» сервер проверяет только на пуле
+           кандидатов — у остальных в этих колонках «?». */
+        function renderParticipants(data) {
+            var sec = document.getElementById('contest-participants');
+            var bodyEl = document.getElementById('contest-participants-body');
+            var headRow = sec && sec.querySelector('.contest-participants__head-row');
+            var meta = document.getElementById('contest-participants-meta');
+            if (!sec || !bodyEl || !data || !data.ok) return;
+            var sets = data.sets || {};
+            var selected = data.selected || [];
+            var isAction = function (k) {
+                return k === 'like' || k === 'repost' || k === 'comment' || k === 'pin';
+            };
+            var cols = selected.map(function (k) {
+                var label = CONTEST_CHIP_LABELS[k] || k;
+                if (k === 'comment' && data.comment_word) label += ' «' + data.comment_word + '»';
+                return { key: k, label: label };
+            });
+            var setMap = {};
+            cols.forEach(function (c) {
+                if (!isAction(c.key)) return;
+                var m = {};
+                (sets[c.key] || []).forEach(function (id) { m[id] = 1; });
+                setMap[c.key] = m;
+            });
+            var candSet = {};
+            (data.candidates || []).forEach(function (id) { candSet[id] = 1; });
+            var union = {};
+            var ids = [];
+            cols.forEach(function (c) {
+                if (!isAction(c.key)) return;
+                (sets[c.key] || []).forEach(function (id) {
+                    if (!union[id]) { union[id] = 1; ids.push(id); }
+                });
+            });
+            ids.sort(function (a, b) { return a - b; });
+            var CAP = 5000;
+            var shown = ids.slice(0, CAP);
+            if (headRow) {
+                headRow.innerHTML = '<th>Участник</th>'
+                    + cols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('')
+                    + '<th>В пуле</th>';
+            }
+            var winners = lastWinnerIds || new Set();
+            var hasWinners = typeof winners.has === 'function';
+            var html = '';
+            shown.forEach(function (id) {
+                var isW = hasWinners && winners.has(id);
+                html += '<tr' + (isW ? ' class="contest-participants__row--winner"' : '') + '>'
+                    + '<td class="contest-participants__id">' + (isW ? '★ ' : '') + 'id' + id + '</td>';
+                cols.forEach(function (c) {
+                    var st;
+                    if (isAction(c.key)) {
+                        st = setMap[c.key][id] ? 'yes' : 'no';
+                    } else {
+                        st = candSet[id] ? 'yes' : 'unknown';
+                    }
+                    html += '<td class="contest-participants__cell contest-participants__cell--' + st + '">'
+                        + (st === 'yes' ? '✓' : (st === 'no' ? '—' : '?')) + '</td>';
+                });
+                html += '<td class="contest-participants__cell contest-participants__cell--'
+                    + (candSet[id] ? 'yes' : 'no') + '">' + (candSet[id] ? '✓' : '—') + '</td></tr>';
+            });
+            bodyEl.innerHTML = html;
+            if (meta) {
+                var total = data.candidates_count || (data.candidates || []).length;
+                meta.textContent = ids.length + ' участников, в итоговом пуле ' + total
+                    + (ids.length > CAP ? '; показаны первые ' + CAP : '');
+            }
+            sec.hidden = false;
         }
         // Фейерверк откладываем до finishLoading: запускаем только когда
         // спиннер уже снят и победители показаны с финальными данными.
