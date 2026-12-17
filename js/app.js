@@ -400,13 +400,15 @@
             boxEl.innerHTML = html;
             boxEl.hidden = false;
             scrambleNames(boxEl);
-            if (winners.length) celebrate();
             boxEl.dataset.focused = '1';
             try {
                 boxEl.focus({ preventScroll: true });
                 boxEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
             } catch (e) { boxEl.scrollIntoView(); }
         }
+        // Фейерверк откладываем до finishLoading: запускаем только когда
+        // спиннер уже снят и победители показаны с финальными данными.
+        var celebratePending = false;
         function drawLocal(data) {
             var winnersInput = document.getElementById('contest-winners');
             var requested = winnersInput ? parseInt(winnersInput.value, 10) : 1;
@@ -432,7 +434,10 @@
             // Рисуем сразу с заглушками-профилями: имена/фото победителей
             // догружаются отдельным запросом и перерисовывают карточки.
             finish();
-            if (!missing.length) return Promise.resolve();
+            if (!missing.length) {
+                celebratePending = ids.length > 0;
+                return Promise.resolve();
+            }
             var body = new URLSearchParams();
             body.set('owner_id', data.owner_id);
             body.set('post_id', data.post_id);
@@ -454,11 +459,18 @@
                     }
                 })
                 .catch(function () {})
-                .then(function () { finish(); });
+                .then(function () {
+                    finish();
+                    celebratePending = ids.length > 0;
+                });
         }
         function finishLoading() {
             if (window.PillsLoader) window.PillsLoader.hide();
             hideSpinner();
+            if (celebratePending) {
+                celebratePending = false;
+                celebrate();
+            }
             var b = document.getElementById('contest-submit');
             if (b) { b.disabled = false; b.removeAttribute('aria-busy'); }
         }
