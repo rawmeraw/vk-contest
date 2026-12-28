@@ -13,7 +13,7 @@
 
 .contest-title {
     margin: 0 0 8px;
-    font-family: 'Cakra', 'Roboto Slab', Arial, sans-serif;
+    font-family: 'Unbounded', 'Roboto Slab', Arial, sans-serif;
     font-size: 2.6rem;
     font-weight: 700;
     line-height: 1.15;
@@ -422,7 +422,7 @@
     flex: 0 0 auto;
     align-self: center;
     min-width: 44px;
-    font-family: 'Cakra', 'Roboto Slab', Arial, sans-serif;
+    font-family: 'Unbounded', 'Roboto Slab', Arial, sans-serif;
     font-size: 0.82rem;
     font-weight: 700;
     color: var(--pl-accent, #e14425);
